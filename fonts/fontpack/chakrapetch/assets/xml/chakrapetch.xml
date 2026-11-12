@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<font displayname="Chakra Petch">
+	<sans>
+		<file>
+			<filename>chakrapetch.ttf</filename>
+			<droidname>DroidSans.ttf</droidname>
+		</file>
+		<file>
+			<filename>chakrapetch.ttf</filename>
+			<droidname>DroidSans-Bold.ttf</droidname>
+		</file>
+		<file>
+			<filename>chakrapetch.ttf</filename>
+			<droidname>DroidSansFallback.ttf</droidname>
+		</file>
+		<file>
+			<filename>chakrapetch.ttf</filename>
+			<droidname>DroidSansFallbackLegacy.ttf</droidname>
+		</file>
+	</sans>
+</font>

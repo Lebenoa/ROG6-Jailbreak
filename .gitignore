@@ -44,6 +44,9 @@ npm-debug.log*
 .env
 .env.*
 
+# Re-downloadable toolchain (see README: Building FontKit)
+tools/
+
 # Android
 local.properties
 *.keystore

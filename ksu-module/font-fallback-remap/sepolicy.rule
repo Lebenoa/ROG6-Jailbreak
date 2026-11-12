@@ -1,0 +1,5 @@
+# shell may manage flipfont data (non-root font install route)
+allow shell flipfont_data_file dir { create read write setattr getattr search remove_name add_name reparent rmdir };
+allow shell flipfont_data_file file { create open read write getattr setattr rename append unlink };
+allow shell flipfont_data_file lnk_file { create unlink };
+allow shell flipfont_data_file sock_file { create unlink };
