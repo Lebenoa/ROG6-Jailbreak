@@ -50,6 +50,9 @@ tools/
 # Android
 local.properties
 *.keystore
+!apk/pt-key.keystore
 .cxx/
 .gradle/
 captures/
+
+# The pt signing key is whitelisted above (README documents it); other keystores stay ignored
