@@ -4,15 +4,26 @@ All jailbreak/customization work for the ASUS ROG Phone 6 (AI2201, `CN_AI2201`, 
 
 ## How to get root without unlocking the Bootloader
 
+**Recommended — InfinityCore Timer route (CVE-2026-98260), verified on this device:**
+1. Download and install a KernelSU-family root manager — **[KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next) recommended** (any KernelSU-family manager works: KernelSU, KernelSU Next, BakaSU/ReSukiSU, KowSU…). Leave it alone for now.
+2. Download and install [Sesame](https://github.com/Haoyu-UT/sesame-root) (formerly GhostLock) and open the app; install Shizuku, start it (e.g. over ADB) and grant Sesame access — the Timer engine runs as a shell tool over Shizuku.
+3. Get the kernel offset profile:
+   - **RECOMMENDED** Generate the profile yourself.
+   - Only if you are sure your device is the exact same build as mine (WW `34.0210.0210.276-0` AI2201): use [offset-v3.conf](./offset-v3.conf) — the schema v3 profile regenerated in-app from this repo's `firmware/` images; it carries the complete `timer` block this route needs (the original [offset.conf](./offset.conf) is schema v2 and current Sesame refuses it — see the Schema note). Wrong profile may not work or even restart your device.
+4. In Sesame pick the Timer route (listed as "… (via Shizuku)") and press Run. One attempt per boot: a failed plant parks the engine and only a reboot clears it — reboot and retry.
+5. Open the manager: it should say `Working` with `Jailbreak mode`.
+
+**Why it is recommended:** easier and faster on Run — its trigger is a fixed sequence (arm a per-thread CPU timer on a non-leader thread, fail `exec()`) whose stale timerqueue node is ordered by an atomic gate rendezvous, so the cred stores land on the first attempt and the handoff completes in about a second: no multi-threaded race, no retry loop, no anchor collateral windows (the GhostLock route races futex-PI requeue against the rt_mutex stamp). Sesame offers the route when the loaded profile carries a complete `timer` block; a failed plant parks the engine — a reboot is the only cleanup. The GhostLock native route (CVE-2026-43499) is verified here too.
+
+### Deprecated method — GhostLock native route (CVE-2026-43499, verified but slower)
+
 1. Download and install a KernelSU-family root manager — **[KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next) recommended** (any KernelSU-family manager works: KernelSU, KernelSU Next, BakaSU/ReSukiSU, KowSU…). Leave it alone for now.
 2. Download and install [Sesame](https://github.com/Haoyu-UT/sesame-root) (formerly GhostLock) and open the app.
 3. Get the kernel offset profile:
-  - **RECOMMENDED** Generate the profile yourself.
+   - **RECOMMENDED** Generate the profile yourself.
    - Only if you are sure your device is the exact same build as mine (WW `34.0210.0210.276-0` AI2201): use [offset-v3.conf](./offset-v3.conf) — the schema v3 profile regenerated in-app from this repo's `firmware/` images. The original [offset.conf](./offset.conf) is schema v2 and current Sesame refuses it (see the Schema note). Wrong profile may not work or even restart your device.
 4. Load the profile into the Sesame app, scroll to the bottom, click run, wait a while.
 5. Open the manager: it should say `Working` with `Jailbreak mode`.
-
-**Recommended route:** the InfinityCore Timer engine (CVE-2026-98260) — verified on this device, and easier/faster on Run: its trigger is a fixed sequence (arm a per-thread CPU timer on a non-leader thread, fail `exec()`) whose stale timerqueue node is ordered by an atomic gate rendezvous, so the cred stores land on the first attempt and the handoff completes in about a second — no multi-threaded race, no retry loop, no anchor collateral windows (the GhostLock route races futex-PI requeue against the rt_mutex stamp). Sesame offers it when the loaded profile carries a complete `timer` block ([offset-v3.conf](./offset-v3.conf) does); the engine runs as a shell tool over Shizuku instead of the native route. A failed plant parks the engine — a reboot is the only cleanup. The GhostLock native route (CVE-2026-43499) is verified here too.
 
 **Provenance:** nothing for this device is published upstream — the port is my own work. The [offset.conf](./offset.conf) profile and the GhostLock exploit port (CVE-2026-43499) for `5.10.205-android12-9-00034-g4f7845197313-ab11959366` were found and derived by me; upstream Sesame ships no ROG Phone 6 profile (its 5.10 coverage is other vendors' builds).
 
