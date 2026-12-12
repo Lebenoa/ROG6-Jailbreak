@@ -25,6 +25,14 @@ fn=00000001 x0=ffffffffffffffff x1=00000000 x2=00000000 x3=00000000
 `x0=ffffffffffffffff` is the TZ "unknown function" error — the SMC reached EL3 and
 returned. The channel works.
 
+SMCCC mode (added 2026-12-13, matches `qcom_scm-smc.c`'s `__scm_smc_call`):
+write `E T C O S N A0..A7` (hex) — T=type bit (0=std, 1=fast), C=convention
+(0=SMC_32, 1=SMC_64), O=owner, S=svc, N=cmd; x0 is built with
+`ARM_SMCCC_CALL_VAL(T, C, O, (S<<8)|N)`, not a raw FN. Buffer mode is always
+on: x1 = PA of a zeroed page | N (low nibble = arg count), register args in
+x2..x5; N>4 → extended le64 buffer (args from A3) PA in x5. Read returns id,
+status, x1..x3 and the shared page's first 4 words.
+
 ## Source / build
 
 - Source: `tools/smcprobe/smcprobe.c` + `Makefile` (copied from the working tree;

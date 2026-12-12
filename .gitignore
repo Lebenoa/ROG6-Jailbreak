@@ -45,7 +45,15 @@ npm-debug.log*
 .env.*
 
 # Re-downloadable toolchain (see README: Building FontKit)
-tools/
+tools/*
+!tools/smcprobe/
+tools/smcprobe/*.ko
+tools/smcprobe/*.o
+tools/smcprobe/.*.cmd
+tools/smcprobe/Module.symvers
+tools/smcprobe/modules.order
+tools/smcprobe/*.mod
+tools/smcprobe/*.mod.c
 
 # Android
 local.properties
