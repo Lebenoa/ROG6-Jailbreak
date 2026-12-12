@@ -5,14 +5,18 @@ All jailbreak/customization work for the ASUS ROG Phone 6 (AI2201, `CN_AI2201`, 
 ## How to get root without unlocking the Bootloader
 
 1. Download and install a KernelSU-family root manager — **[KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next) recommended** (any KernelSU-family manager works: KernelSU, KernelSU Next, BakaSU/ReSukiSU, KowSU…). Leave it alone for now.
-2. Download and install [Robust Ghostlock App](https://github.com/Haoyu-UT/robust-ghostlock-app) and open the app.
+2. Download and install [Sesame](https://github.com/Haoyu-UT/sesame-root) (formerly GhostLock) and open the app.
 3. Get the kernel offset profile:
   - **RECOMMENDED** Generate the profile yourself.
-  - Only if you are sure your device is the exact same build as mine (WW `34.0210.0210.276-0` AI2201): use [offset.conf](./offset.conf). Wrong profile may not work or even restart your device.
-4. Load the profile into the GhostLock app, scroll to the bottom, click run, wait a while.
+   - Only if you are sure your device is the exact same build as mine (WW `34.0210.0210.276-0` AI2201): use [offset-v3.conf](./offset-v3.conf) — the schema v3 profile regenerated in-app from this repo's `firmware/` images. The original [offset.conf](./offset.conf) is schema v2 and current Sesame refuses it (see the Schema note). Wrong profile may not work or even restart your device.
+4. Load the profile into the Sesame app, scroll to the bottom, click run, wait a while.
 5. Open the manager: it should say `Working` with `Jailbreak mode`.
 
-**Note:** exploit-based root is not persistent — re-run the GhostLock exploit after every reboot.
+**Provenance:** nothing for this device is published upstream — the port is my own work. The [offset.conf](./offset.conf) profile and the GhostLock exploit port (CVE-2026-43499) for `5.10.205-android12-9-00034-g4f7845197313-ab11959366` were found and derived by me; upstream Sesame ships no ROG Phone 6 profile (its 5.10 coverage is other vendors' builds).
+
+**Schema:** `offset.conf` is old **schema v2**. Current Sesame accepts schema v3 only and *refuses* v1/v2 documents rather than upgrading them, so the file will not load as-is. Convert it with upstream's retired-key mapping (sesame-root `docs/kernel_profiles/PROFILE_SCHEMA.md`, "Earlier formats (retired)"), or regenerate in-app from this repo's [firmware/boot.img](./firmware/boot.img) + [firmware/xbl_config.img](./firmware/xbl_config.img) (**Parse image** emits a v3 document). The repo now ships that regeneration as [offset-v3.conf](./offset-v3.conf): generated on-device from `firmware/boot.img` + `firmware/xbl_config.img`, reproducing the v2 geometry exactly (anchor `0x2a38598`, scratch `0x2a38600`, `waiter_shift = -2`, stride 960, collisions 8, every symbol offset), so same-build readers can load it directly; `offset.conf` stays as the historical v2 record.
+
+**Note:** exploit-based root is not persistent — re-run the GhostLock exploit (via Sesame) after every reboot.
 
 ## What can you do with it?
 
@@ -33,13 +37,14 @@ Proven impossible on this device (see the verdict docs — these are walls, not 
 - **Sideload fonts into the ZenUI font picker.** The picker's list is store-provisioned, not a package scan — sideloaded `com.monotype.android.font.*` packages never appear (tested; `docs/THEME-FORMAT.md`). Fonts must go through FontKit or the root route.
 - **Escape re-running the exploit.** Root dies at every reboot (see note above); there is no persistent root on a locked, fused device.
 
-**Untested, no promises:** Play Integrity / root-hiding (ZygiskNext + Zygisk-Assistant are linked but untested here); SELinux-enforcing restore after the exploit (it runs with enforcing=0).
+**Untested, no promises:** Play Integrity / root-hiding (ZygiskNext + Zygisk-Assistant are linked but untested here); SELinux-enforcing restore after the exploit (it runs with enforcing=0); the InfinityCore Timer exploit (CVE-2026-98260) — the bug is present unpatched in this 5.10 kernel, but no public exploit exists (the Android demo code is withheld) and it is unverified on this device. The only verified root route here is GhostLock.
 
 ## What this repo contains
 
 | Item | What it is |
 |---|---|
-| `offset.conf` | Kernel offset profile for `5.10.205-android12-9-00034-g4f7845197313-ab11959366` — the GhostLock root input |
+| `offset.conf` | Kernel offset profile for `5.10.205-android12-9-00034-g4f7845197313-ab11959366` — the GhostLock root input (schema v2 — historical record; current Sesame refuses v1/v2, see the Schema note) |
+| `offset-v3.conf` | The same profile regenerated as schema v3 by Sesame's on-device Parse image from `firmware/boot.img` + `firmware/xbl_config.img`; geometry cross-checked against `offset.conf` — the loadable input for current Sesame |
 | `fontkit/` | Complete Android Studio project of **FontKit** (`com.fontkit`): Shizuku UserService font switcher (source + AIDL + manifest; APK builds with SDK + JDK 21) |
 | `apk/ThemeApp-patched.apk` | ASUS ThemeApp with the signature-allowlist SHA1 patched (the custom-theme enabler) |
 | `apk/pt-key.keystore`, `apk/ThemeDatabase.db` | The signing key (cert SHA1 `37574b40…`, alias `pt`, storepass `ptkey123` — matches the SHA1 patched into the dex) + theme registry DB used for the theme route |
