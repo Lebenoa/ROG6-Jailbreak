@@ -6,8 +6,8 @@ All jailbreak/customization work for the ASUS ROG Phone 6 (AI2201, `CN_AI2201`, 
 
 **Recommended — InfinityCore Timer route (CVE-2026-98260), verified on this device:**
 1. Download and install a KernelSU-family root manager — **[KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next) recommended** (any KernelSU-family manager works: KernelSU, KernelSU Next, BakaSU/ReSukiSU, KowSU…). Leave it alone for now.
-2. Download and install [Sesame](https://github.com/Haoyu-UT/sesame-root) (formerly GhostLock) and open the app.
-3. Install Shizuku, start it (e.g. over ADB) and grant Sesame access — the Timer engine runs as a shell tool over Shizuku.
+2. Install Shizuku and start it (e.g. over ADB) — the Timer engine runs as a shell tool over Shizuku.
+3. Download and install [Sesame](https://github.com/Haoyu-UT/sesame-root) (formerly GhostLock) and open the app; grant it Shizuku access when Sesame asks (Shizuku app → allow).
 4. Get the kernel offset profile:
    - **RECOMMENDED** Generate the profile yourself.
    - Only if you are sure your device is the exact same build as mine (WW `34.0210.0210.276-0` AI2201): use [offset-v3.conf](./offset-v3.conf) — the schema v3 profile regenerated in-app from this repo's `firmware/` images; it carries the complete `timer` block this route needs (the original [offset.conf](./offset.conf) is schema v2 and current Sesame refuses it — see the Schema note). Wrong profile may not work or even restart your device.
