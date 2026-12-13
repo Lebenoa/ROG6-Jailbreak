@@ -95,6 +95,54 @@ Verification before insmod: `llvm-readelf -n smcprobe.ko` shows
   once — the phone hangs/reboots otherwise. Push the fresh .ko before each insmod.
 - The wireless adb connect port changes after every reboot.
 
+## Candidate SCM function ids (enumerated 2026-12-13, static RE — zero device risk)
+
+Decoded with the SMCCC layout from `include/linux/arm-smccc.h`:
+`x0 = type<<31 | conv<<30 | owner<<24 | (svc<<8)|cmd`, owner `2` = SIP,
+`SCM_SMC_FNID(s,c) = ((s&0xff)<<8)|(c&0xff)`.
+
+### Kernel side (`drivers/firmware/qcom_scm.h`) — the driver's known set
+
+| svc | name | cmds seen |
+|---|---|---|
+| 0x01 | BOOT | SET_ADDR 1, TERMINATE_PC 2, SET_REMOTE_STATE 0x0a, SET_DLOAD_MODE 0x10 |
+| 0x02 | PIL | PAS_INIT_IMAGE 1, MEM_SETUP 2, AUTH_AND_RESET 5, SHUTDOWN 6, IS_SUPPORTED 7, MSS_RESET 0x0a |
+| 0x05 | IO | READ 1, WRITE 2 |
+| 0x06 | INFO | IS_CALL_AVAIL 1 |
+| 0x0c | MP | RESTORE_SEC_CFG 2, IOMMU_* 3/4, VIDEO_VAR 8, ASSIGN 0x16 |
+| 0x0f | OCMEM | LOCK 1, UNLOCK 2 |
+| 0x10 | ES (Enterprise Security) | INVALIDATE_ICE_KEY 3, CONFIG_SET_ICE_KEY 4 |
+| 0x11 | HDCP | INVOKE 1 |
+| 0x15 | SMMU_PROGRAM | CONFIG_ERRATA1 3 |
+
+The kernel driver exposes **no** explicit unlock / device-state / tamper SCM —
+consistent with the verdict: the unlock write is ABL/TZ-side, not a kernel call.
+
+### Firmware side (`firmware/uefi.img`, 13 `smc #0` sites)
+
+Disassembled via an ELF-section wrapper (host clang-12 `llvm-objdump` cannot take
+`-b=binary`; the system GNU objdump has no aarch64 target). A dispatcher at
+file `0x2da88` forces svc bit 1 (`orr w0,#0x200`), extracts the cmd low byte
+(`and w12,w0,#0xff`), and branches on cmd 6/7/8/9/10, each `smc #0` with an
+EBUSY-style retry (`b.gt` while `w0>0`). Literal-pool FN ids at the clean sites:
+
+| x0 | svc | cmd | owner/type/conv | note |
+|---|---|---|---|---|
+| `0x2000601` | 0x06 INFO | 1 | SIP / std / 32-bit | = kernel IS_CALL_AVAIL |
+| `0x2000602` | 0x06 INFO | 2 | SIP / std / 32-bit | cmd 2 not in kernel |
+| `0x2000a01` | 0x0a | 1 | SIP / std / 32-bit | svc 0x0a **not** in kernel table |
+| `0x2801202` | 0x12 | 2 | SIP / std / 32-bit | svc 0x12 **not** in kernel table |
+
+All firmware sites use **std call + 32-bit convention**, unlike the kernel's
+fast/64-bit qcom_scm — a separate calling convention. The svc 0x0a / 0x12 ids
+are the interesting candidates (unknown to the driver); whether they touch the
+unlock state needs the VBRw-provider dataflow (Ghidra) and/or a read-only probe.
+
+**Ceiling (from the plan):** even a correct write id may be refused — TZ can gate
+on authentication (the RSA-token / boot-mode-5 path), and a wrong call on a fused
+SB=Y device can brick. Read-only `IS_CALL_AVAIL` sweeps are safe; write attempts
+are the decisive, risky test and need backups + relock verification first.
+
 ## Next
 
 Find the SCM function id that writes the unlock state in TZ (the ABL
